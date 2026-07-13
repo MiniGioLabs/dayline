@@ -1,0 +1,21 @@
+<!-- On This Day tab -->
+<div class="space-y-2">
+    <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider px-1 mb-3">
+        {{ format_date_short(today.isoformat()) }} in past years
+    </h2>
+
+    {% if entries %}
+        {% for e in entries %}
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-3.5">
+            <p class="text-sm text-gray-200 leading-relaxed">{{ e.content }}</p>
+            <p class="text-xs text-brand-400 mt-1.5 font-medium">{{ year_from_date(e.entry_date) }}</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-center py-12">
+            <div class="text-4xl mb-3">🔮</div>
+            <p class="text-gray-500 text-sm">Nothing from this day in past years.</p>
+            <p class="text-gray-700 text-xs mt-1">Start writing today — future you will thank you.</p>
+        </div>
+    {% endif %}
+</div>

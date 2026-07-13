@@ -1,0 +1,32 @@
+<!-- Returned after auto-save -->
+<div id="today-entry" class="mb-6">
+    <form hx-post="/save" hx-trigger="input changed delay:500ms" hx-swap="outerHTML"
+          hx-target="#today-entry" hx-include="this">
+        <input type="hidden" name="date" value="{{ today.isoformat() }}">
+        <div class="relative">
+            <textarea name="content"
+                      placeholder="What's one thing that happened today?"
+                      rows="3"
+                      maxlength="280"
+                      class="w-full bg-gray-900 border border-gray-800 rounded-2xl px-4 py-3.5 text-gray-100 placeholder-gray-600
+                             resize-none text-sm leading-relaxed focus:outline-none focus:border-brand/50 focus:ring-1 focus:ring-brand/30
+                             transition-colors"
+            >{{ entry.content if entry else '' }}</textarea>
+            <div class="flex items-center justify-between mt-2 px-1">
+                <span id="char-count" class="text-xs text-gray-600">{{ entry.content|length if entry else 0 }}/280</span>
+                <span id="save-status" class="text-xs text-green-400 save-indicator">saved ✓</span>
+            </div>
+        </div>
+    </form>
+    <script>
+        document.body.dispatchEvent(new Event('entrySaved'));
+    </script>
+</div>
+
+<!-- Also refresh streak badge -->
+{% if streak > 0 %}
+<div id="streak-badge" hx-swap-oob="true" class="flex items-center gap-1.5 bg-brand/10 border border-brand/20 rounded-full px-3 py-1.5">
+    <span class="text-lg">🔥</span>
+    <span class="text-sm font-semibold text-brand-300">{{ streak }}</span>
+</div>
+{% endif %}

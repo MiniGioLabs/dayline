@@ -1,0 +1,31 @@
+<!-- Search tab -->
+<div class="space-y-3">
+    <form hx-get="/search" hx-target="#tab-content" hx-swap="innerHTML"
+          hx-trigger="input changed delay:300ms from:input[name='q']">
+        <input type="text" name="q" placeholder="Search your lines..."
+               value="{{ query }}"
+               autocomplete="off"
+               class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-sm text-gray-100 placeholder-gray-600
+                      focus:outline-none focus:border-brand/50 focus:ring-1 focus:ring-brand/30 transition-colors">
+    </form>
+
+    {% if query %}
+        {% if results %}
+            <p class="text-xs text-gray-500 px-1">{{ results|length }} result{% if results|length != 1 %}s{% endif %} for "{{ query }}"</p>
+            {% for e in results %}
+            <div class="bg-gray-900 border border-gray-800 rounded-xl p-3.5">
+                <p class="text-sm text-gray-200 leading-relaxed">{{ e.content }}</p>
+                <p class="text-xs text-gray-600 mt-1.5">{{ format_date(e.entry_date) }}</p>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-8">
+                <p class="text-gray-500 text-sm">No results for "{{ query }}"</p>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="text-center py-8">
+            <p class="text-gray-600 text-sm">Type to search your entries</p>
+        </div>
+    {% endif %}
+</div>

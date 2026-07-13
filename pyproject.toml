@@ -1,0 +1,18 @@
+[project]
+name = "dayline"
+version = "0.1.0"
+description = "One line a day, your life in lines"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "jinja2",
+    "aiosqlite",
+    "python-multipart",
+]
+
+[tool.uv]
+dev-dependencies = [
+    "pytest",
+    "httpx",
+]

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>dayline — one line a day</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#6366f1',
+                        'brand-dark': '#4f46e5',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { -webkit-tap-highlight-color: transparent; }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        /* heatmap cells */
+        .heat-cell {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        @media (max-width: 400px) {
+            .heat-cell { width: 10px; height: 10px; }
+        }
+        /* auto-save indicator */
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; }
+            10%, 80% { opacity: 1; }
+        }
+        .save-indicator { animation: fadeInOut 1.5s ease-in-out; }
+        /* smooth transitions */
+        .tab-content { transition: opacity 0.15s ease; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen antialiased">
+
+<div class="max-w-lg mx-auto px-4 pt-4 pb-24">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-white">dayline</h1>
+            <p class="text-xs text-gray-500">{{ day_of_week(today.isoformat()) }}, {{ format_date_short(today.isoformat()) }}</p>
+        </div>
+        {% if streak > 0 %}
+        <div class="flex items-center gap-1.5 bg-brand/10 border border-brand/20 rounded-full px-3 py-1.5">
+            <span class="text-lg">🔥</span>
+            <span class="text-sm font-semibold text-brand-300">{{ streak }}</span>
+        </div>
+        {% endif %}
+    </header>
+
+    <!-- Today's Entry (auto-save) -->
+    <div id="today-entry" class="mb-6">
+        <form hx-post="/save" hx-trigger="input changed delay:500ms" hx-swap="outerHTML"
+              hx-target="#today-entry" hx-include="this">
+            <input type="hidden" name="date" value="{{ today.isoformat() }}">
+            <div class="relative">
+                <textarea name="content"
+                          placeholder="What's one thing that happened today?"
+                          rows="3"
+                          maxlength="280"
+                          class="w-full bg-gray-900 border border-gray-800 rounded-2xl px-4 py-3.5 text-gray-100 placeholder-gray-600
+                                 resize-none text-sm leading-relaxed focus:outline-none focus:border-brand/50 focus:ring-1 focus:ring-brand/30
+                                 transition-colors"
+                >{{ entry.content if entry else '' }}</textarea>
+                <div class="flex items-center justify-between mt-2 px-1">
+                    <span id="char-count" class="text-xs text-gray-600">{{ entry.content|length if entry else 0 }}/280</span>
+                    <span id="save-status" class="text-xs text-gray-600">auto-save on</span>
+                </div>
+            </div>
+        </form>
+        <script>
+            // Update char count on input
+            document.querySelector('textarea[name="content"]').addEventListener('input', function() {
+                var count = document.getElementById('char-count');
+                if (count) count.textContent = this.value.length + '/280';
+                var status = document.getElementById('save-status');
+                if (status) {
+                    status.textContent = 'saving...';
+                    status.className = 'text-xs text-brand-400';
+                }
+            });
+            // Listen for saved event
+            document.body.addEventListener('entrySaved', function() {
+                var status = document.getElementById('save-status');
+                if (status) {
+                    status.textContent = 'saved';
+                    status.className = 'text-xs text-green-400 save-indicator';
+                    setTimeout(function() {
+                        status.textContent = 'auto-save on';
+                        status.className = 'text-xs text-gray-600';
+                    }, 1500);
+                }
+            });
+        </script>
+    </div>
+
+    <!-- Tabs -->
+    <nav class="flex gap-1 bg-gray-900 rounded-xl p-1 mb-6">
+        <button hx-get="/" hx-target="#tab-content" hx-swap="innerHTML"
+                class="flex-1 py-2 text-sm font-medium rounded-lg transition-colors bg-brand text-white"
+                id="tab-today" data-tab="today">
+            Today
+        </button>
+        <button hx-get="/timeline" hx-target="#tab-content" hx-swap="innerHTML"
+                class="flex-1 py-2 text-sm font-medium rounded-lg transition-colors text-gray-400 hover:text-gray-200"
+                id="tab-timeline" data-tab="timeline">
+            Timeline
+        </button>
+        <button hx-get="/on-this-day" hx-target="#tab-content" hx-swap="innerHTML"
+                class="flex-1 py-2 text-sm font-medium rounded-lg transition-colors text-gray-400 hover:text-gray-200"
+                id="tab-onthisday" data-tab="onthisday">
+            On This Day
+        </button>
+        <button hx-get="/heatmap" hx-target="#tab-content" hx-swap="innerHTML"
+                class="flex-1 py-2 text-sm font-medium rounded-lg transition-colors text-gray-400 hover:text-gray-200"
+                id="tab-heatmap" data-tab="heatmap">
+            Grid
+        </button>
+    </nav>
+
+    <!-- Tab Content -->
+    <div id="tab-content">
+        {% include "_home_tab.html" %}
+    </div>
+
+</div>
+
+<!-- Tab switching logic -->
+<script>
+    document.addEventListener('htmx:afterRequest', function(evt) {
+        if (evt.detail.target && evt.detail.target.id === 'tab-content') {
+            var trigger = evt.detail.requestConfig?.path;
+            var tabs = document.querySelectorAll('nav button');
+            tabs.forEach(function(t) {
+                t.classList.remove('bg-brand', 'text-white');
+                t.classList.add('text-gray-400');
+            });
+            // Determine active tab from the request path
+            if (trigger && trigger.includes('/timeline')) {
+                document.getElementById('tab-timeline').classList.add('bg-brand', 'text-white');
+                document.getElementById('tab-timeline').classList.remove('text-gray-400');
+            } else if (trigger && trigger.includes('/on-this-day')) {
+                document.getElementById('tab-onthisday').classList.add('bg-brand', 'text-white');
+                document.getElementById('tab-onthisday').classList.remove('text-gray-400');
+            } else if (trigger && trigger.includes('/heatmap')) {
+                document.getElementById('tab-heatmap').classList.add('bg-brand', 'text-white');
+                document.getElementById('tab-heatmap').classList.remove('text-gray-400');
+            } else {
+                document.getElementById('tab-today').classList.add('bg-brand', 'text-white');
+                document.getElementById('tab-today').classList.remove('text-gray-400');
+            }
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,48 @@
+<div id="today-entry" class="mb-6" hx-swap-oob="true">
+    <form hx-post="/save" hx-trigger="input changed delay:500ms" hx-swap="outerHTML"
+          hx-target="#today-entry" hx-include="this">
+        <input type="hidden" name="date" value="{{ today.isoformat() }}">
+        <div class="relative">
+            <textarea name="content"
+                      placeholder="What's one thing that happened today?"
+                      rows="3"
+                      maxlength="280"
+                      class="w-full bg-gray-900 border border-gray-800 rounded-2xl px-4 py-3.5 text-gray-100 placeholder-gray-600
+                             resize-none text-sm leading-relaxed focus:outline-none focus:border-brand/50 focus:ring-1 focus:ring-brand/30
+                             transition-colors"
+            >{{ entry.content if entry else '' }}</textarea>
+            <div class="flex items-center justify-between mt-2 px-1">
+                <span id="char-count" class="text-xs text-gray-600">{{ entry.content|length if entry else 0 }}/280</span>
+                <span id="save-status" class="text-xs text-gray-600">auto-save on</span>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% if recent %}
+<div id="tab-content" hx-swap-oob="true">
+    <div class="space-y-4">
+        <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider px-1">Recent Entries</h2>
+        {% for e in recent %}
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-3.5 group relative"
+             id="entry-{{ e.entry_date }}">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm text-gray-200 leading-relaxed">{{ e.content }}</p>
+                    <p class="text-xs text-gray-600 mt-1.5">{{ format_date_short(e.entry_date) }} · {{ relative_date(e.entry_date) }}</p>
+                </div>
+                <button hx-delete="/entry/{{ e.entry_date }}"
+                        hx-target="#entry-{{ e.entry_date }}"
+                        hx-swap="outerHTML"
+                        hx-confirm="Delete this entry?"
+                        class="shrink-0 text-gray-700 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
